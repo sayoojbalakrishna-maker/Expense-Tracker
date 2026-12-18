@@ -1,0 +1,3175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Expense Tracker" />
+  <meta name="theme-color" content="#0F766E" />
+  <title>Expense Tracker — Food & Monthly OMR</title>
+
+  <!-- Inline App Icon for iOS Home Screen -->
+  <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230F766E'/%3E%3Cstop offset='100%25' stop-color='%2310B981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='90' y='112' font-size='84' text-anchor='middle'%3E🥗%3C/text%3E%3C/svg%3E" />
+
+  <!-- Optional PDF.js for rich PDF parsing when online (graceful offline fallback included) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg: #F2F2F7;
+      --card: #FFFFFF;
+      --card-2: #F8FAFC;
+      --text: #111827;
+      --text-2: #6B7280;
+      --text-3: #9CA3AF;
+      --border: rgba(17, 24, 39, 0.08);
+      --accent: #0F766E;
+      --accent-2: #10B981;
+      --accent-soft: rgba(16, 185, 129, 0.12);
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --warn: #F59E0B;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --blue: #2563EB;
+      --blue-soft: rgba(37, 99, 235, 0.12);
+      --purple: #7C3AED;
+      --glass: rgba(255, 255, 255, 0.84);
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body.dark {
+      --bg: #000000;
+      --card: #1C1C1E;
+      --card-2: #2C2C2E;
+      --text: #F9FAFB;
+      --text-2: #A1A1AA;
+      --text-3: #71717A;
+      --border: rgba(255, 255, 255, 0.1);
+      --accent: #14B8A6;
+      --accent-2: #34D399;
+      --accent-soft: rgba(20, 184, 166, 0.18);
+      --glass: rgba(28, 28, 30, 0.86);
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100%;
+      overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* App Shell */
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      position: relative;
+      padding-top: calc(64px + var(--safe-top));
+      padding-bottom: calc(90px + var(--safe-bottom));
+    }
+
+    /* Top iOS Glass Header */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 520px;
+      z-index: 40;
+      padding: calc(10px + var(--safe-top)) 16px 10px;
+      background: var(--glass);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 0.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0F766E, #10B981);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-2);
+      font-weight: 500;
+    }
+
+    .month-pill {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 6px;
+    }
+
+    .month-pill button {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 4px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .month-pill button:active {
+      background: var(--border);
+    }
+
+    .month-label-btn {
+      font-size: 12.5px !important;
+      font-weight: 600 !important;
+      white-space: nowrap;
+      padding: 4px 8px !important;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin360 {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .icon-btn.spinning {
+      animation: spin360 0.7s linear infinite;
+    }
+
+    .expense-edit-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text-2);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .expense-edit-btn:active {
+      transform: scale(0.92);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .sync-status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--text-2);
+    }
+
+    .sync-status-pill.live {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      padding: 14px 16px 20px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      border: 0.5px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      margin: 0;
+    }
+
+    .card-action {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 8px;
+    }
+
+    /* Hero Balance Card */
+    .hero-card {
+      background: linear-gradient(135deg, #064E3B 0%, #0F766E 52%, #10B981 100%);
+      color: #FFFFFF;
+      border-radius: 24px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 30px rgba(15, 118, 110, 0.28);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      top: -65px;
+      right: -55px;
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .hero-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      opacity: 0.85;
+      font-weight: 600;
+    }
+
+    .hero-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .hero-amount {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin: 6px 0 2px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .hero-amount .currency {
+      font-size: 16px;
+      font-weight: 700;
+      opacity: 0.88;
+    }
+
+    .hero-meta {
+      font-size: 12.5px;
+      opacity: 0.9;
+      margin-bottom: 14px;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .split-box {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 10px 12px;
+      backdrop-filter: blur(6px);
+    }
+
+    .split-box-label {
+      font-size: 11px;
+      opacity: 0.88;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .split-box-val {
+      font-size: 17px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .budget-bar-wrap {
+      background: rgba(0, 0, 0, 0.18);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .budget-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      height: 7px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #A7F3D0;
+      transition: width 0.35s ease;
+    }
+
+    .progress-fill.warn { background: #FCD34D; }
+    .progress-fill.over { background: #FCA5A5; }
+
+    /* Quick Actions */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .quick-btn {
+      background: var(--card);
+      border: 0.5px solid var(--border);
+      box-shadow: var(--shadow);
+      border-radius: 16px;
+      padding: 11px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: transform 0.12s ease;
+    }
+
+    .quick-btn:active { transform: scale(0.95); }
+
+    .quick-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+    }
+
+    /* Donut & Breakdown */
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .donut-svg-box {
+      position: relative;
+      width: 126px;
+      height: 126px;
+      flex-shrink: 0;
+    }
+
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .donut-center .pct {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .donut-center .lbl {
+      font-size: 10.5px;
+      color: var(--text-2);
+      font-weight: 600;
+    }
+
+    .cat-legend {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .cat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12.5px;
+      cursor: pointer;
+      padding: 3px 5px;
+      border-radius: 8px;
+    }
+
+    .cat-row:active { background: var(--card-2); }
+
+    .cat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .cat-name {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 500;
+    }
+
+    .cat-val {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Merchant bars */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-item-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .bar-item-name {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bar-item-count {
+      font-size: 11px;
+      color: var(--text-2);
+      background: var(--card-2);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--card-2);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    /* Expense List */
+    .expense-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .expense-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      background: var(--card);
+      border: 0.5px solid var(--border);
+      border-radius: 15px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .expense-item:active {
+      transform: scale(0.985);
+      background: var(--card-2);
+    }
+
+    .expense-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      flex-shrink: 0;
+    }
+
+    .expense-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .expense-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .expense-sub {
+      font-size: 11.5px;
+      color: var(--text-2);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .food-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .other-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--text-2);
+    }
+
+    .expense-amt {
+      text-align: right;
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .expense-amt small {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-3);
+    }
+
+    /* Search & Filters */
+    .search-box {
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 11px 38px 11px 38px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14.5px;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 15px;
+      opacity: 0.6;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: var(--card-2);
+      color: var(--text-2);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      margin-bottom: 10px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .segmented button.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .chips-scroll {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .chips-scroll::-webkit-scrollbar { display: none; }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+
+    .list-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+
+    .list-toolbar select {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* AI Search Engine */
+    .ai-hero {
+      background: linear-gradient(135deg, #1E1B4B 0%, #312E81 50%, #0F766E 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .ai-hero h2 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ai-hero p {
+      margin: 0;
+      font-size: 12.5px;
+      opacity: 0.88;
+      line-height: 1.4;
+    }
+
+    .ai-input-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .ai-input-bar input {
+      flex: 1;
+      border: none;
+      border-radius: 13px;
+      padding: 11px 13px;
+      font-size: 14px;
+      background: rgba(255, 255, 255, 0.96);
+      color: #111827;
+      outline: none;
+    }
+
+    .ai-send-btn {
+      border: none;
+      border-radius: 13px;
+      padding: 0 15px;
+      background: #10B981;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .ai-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .ai-sug {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .ai-sug:active { background: var(--accent-soft); }
+
+    .ai-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ai-msg {
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      line-height: 1.48;
+      max-width: 100%;
+    }
+
+    .ai-msg.user {
+      background: var(--accent);
+      color: #fff;
+      align-self: flex-end;
+      border-bottom-right-radius: 5px;
+      max-width: 86%;
+    }
+
+    .ai-msg.bot {
+      background: var(--card);
+      border: 0.5px solid var(--border);
+      box-shadow: var(--shadow);
+      border-bottom-left-radius: 5px;
+    }
+
+    .ai-stat-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 10px 0 6px;
+    }
+
+    .ai-stat {
+      background: var(--card-2);
+      border-radius: 11px;
+      padding: 8px 10px;
+    }
+
+    .ai-stat small {
+      display: block;
+      font-size: 10.5px;
+      color: var(--text-2);
+    }
+
+    .ai-stat strong {
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ai-mini-list {
+      margin-top: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ai-mini-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      gap: 8px;
+    }
+
+    /* Update / Import Screen */
+    .textarea-box {
+      width: 100%;
+      min-height: 150px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+
+    .textarea-box:focus { border-color: var(--accent); }
+
+    .drop-zone {
+      border: 2px dashed var(--accent);
+      background: var(--accent-soft);
+      border-radius: 16px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .drop-zone input { display: none; }
+
+    .btn {
+      border: none;
+      border-radius: 13px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-block { width: 100%; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .preview-table {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 10px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .preview-row {
+      display: grid;
+      grid-template-columns: 22px 1fr 78px;
+      gap: 6px;
+      align-items: center;
+      background: var(--card-2);
+      border-radius: 11px;
+      padding: 8px;
+      font-size: 12.5px;
+    }
+
+    .preview-row input[type="text"],
+    .preview-row input[type="number"],
+    .preview-row select {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 7px;
+      font-size: 12px;
+      width: 100%;
+    }
+
+    .preview-cat-row {
+      grid-column: 2 / 4;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Month History Cards */
+    .month-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      gap: 10px;
+    }
+
+    .month-card.current {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Bottom iOS Tab Bar */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 520px;
+      z-index: 40;
+      background: var(--glass);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-top: 0.5px solid var(--border);
+      padding: 7px 6px calc(8px + var(--safe-bottom));
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 3px 0;
+    }
+
+    .tab-btn .t-ico {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+    }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      right: max(18px, calc(50% - 242px));
+      bottom: calc(82px + var(--safe-bottom));
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #0F766E, #10B981);
+      color: #fff;
+      font-size: 26px;
+      font-weight: 500;
+      box-shadow: 0 8px 22px rgba(15, 118, 110, 0.4);
+      cursor: pointer;
+      z-index: 35;
+      display: grid;
+      place-items: center;
+    }
+
+    .fab:active { transform: scale(0.92); }
+
+    /* Modal Bottom Sheet (iOS style) */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(3px);
+      z-index: 60;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-backdrop.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 10px 18px calc(22px + var(--safe-bottom));
+      max-height: 88dvh;
+      overflow-y: auto;
+      animation: slideUp 0.22s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0.4; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4.5px;
+      border-radius: 999px;
+      background: var(--text-3);
+      opacity: 0.4;
+      margin: 0 auto 14px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-bottom: 5px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus { border-color: var(--accent); }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(70px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #111827;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-2);
+    }
+
+    .empty-state .e-ico {
+      font-size: 38px;
+      margin-bottom: 8px;
+    }
+
+    /* Comparison Chart */
+    .mom-chart {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      gap: 10px;
+      height: 150px;
+      padding-top: 18px;
+    }
+
+    .mom-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .mom-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 100px;
+    }
+
+    .mom-bar {
+      width: 16px;
+      border-radius: 6px 6px 2px 2px;
+      min-height: 4px;
+      transition: height 0.3s ease;
+    }
+
+    .mom-bar.total { background: var(--accent); }
+    .mom-bar.food { background: #34D399; }
+
+    .mom-val {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .mom-lbl {
+      font-size: 11px;
+      color: var(--text-2);
+      font-weight: 600;
+    }
+
+    /* iOS Guide Steps */
+    .guide-step {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .guide-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Print / PDF Export Styles */
+    @media print {
+      .top-bar, .tab-bar, .fab, .quick-grid, .no-print { display: none !important; }
+      .app-shell { padding: 0; max-width: 100%; }
+      .screen { display: block !important; }
+      #screen-ai, #screen-update, #screen-insights { display: none !important; }
+      .card, .hero-card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon">🥗</div>
+        <div>
+          <div class="brand-title">Expense Tracker</div>
+          <div class="brand-sub">Food & Monthly • OMR</div>
+        </div>
+      </div>
+
+      <div class="month-pill">
+        <button type="button" id="prevMonthBtn" aria-label="Previous Month">‹</button>
+        <button type="button" id="monthPickerBtn" class="month-label-btn">Dec 2026</button>
+        <button type="button" id="nextMonthBtn" aria-label="Next Month">›</button>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="reloadSyncBtn" aria-label="Reload & Sync" title="Reload & Sync">↻</button>
+        <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Toggle Dark Mode">🌙</button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: OVERVIEW -->
+    <main id="screen-home" class="screen active">
+      <section class="hero-card">
+        <div class="hero-top">
+          <div class="hero-label" id="heroMonthLabel">December 2026 Total</div>
+          <div class="hero-badge" id="heroDeltaBadge">31 items</div>
+        </div>
+        <div class="hero-amount">
+          <span id="heroTotal">112.934</span>
+          <span class="currency">OMR</span>
+        </div>
+        <div class="hero-meta" id="heroMetaText">Avg 3.643 OMR per entry • 78.5% on Food</div>
+
+        <div class="split-grid">
+          <div class="split-box">
+            <div class="split-box-label">
+              <span>🍽️ Food Spend</span>
+              <span id="heroFoodPct">78.5%</span>
+            </div>
+            <div class="split-box-val" id="heroFoodVal">88.654 OMR</div>
+          </div>
+          <div class="split-box">
+            <div class="split-box-label">
+              <span>🛍️ Non-Food</span>
+              <span id="heroOtherPct">21.5%</span>
+            </div>
+            <div class="split-box-val" id="heroOtherVal">24.280 OMR</div>
+          </div>
+        </div>
+
+        <div class="budget-bar-wrap" id="budgetClickArea" style="cursor:pointer" title="Tap to edit monthly budget">
+          <div class="budget-bar-head">
+            <span id="budgetStatusText">Budget: 150.000 OMR</span>
+            <span id="budgetRemainText">37.066 left</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="budgetProgressFill" style="width: 75%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Actions -->
+      <section class="quick-grid">
+        <button class="quick-btn" onclick="openExpenseModal()">
+          <span class="quick-ico" style="background:var(--accent-soft)">➕</span>
+          Add Item
+        </button>
+        <button class="quick-btn" onclick="goTab('update','text')">
+          <span class="quick-ico" style="background:var(--blue-soft)">📝</span>
+          Paste Text
+        </button>
+        <button class="quick-btn" onclick="goTab('update','pdf')">
+          <span class="quick-ico" style="background:var(--warn-soft)">📄</span>
+          Import PDF
+        </button>
+        <button class="quick-btn" onclick="goTab('ai')">
+          <span class="quick-ico" style="background:rgba(124,58,237,0.14)">✨</span>
+          AI Search
+        </button>
+      </section>
+
+      <!-- Category Breakdown -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Category Breakdown</h3>
+          <button class="card-action" onclick="goTab('expenses')">Filter All →</button>
+        </div>
+        <div class="donut-wrap" id="homeDonutWrap"></div>
+      </section>
+
+      <!-- Top Places / Shops -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Top Places & Shops</h3>
+          <span style="font-size:11.5px;color:var(--text-2)" id="topPlacesSub">Merged by name</span>
+        </div>
+        <div class="bar-list" id="topMerchantsList"></div>
+      </section>
+
+      <!-- Recent Items -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Latest Expenses</h3>
+          <button class="card-action" onclick="goTab('expenses')">See All →</button>
+        </div>
+        <div class="expense-list" id="homeRecentList"></div>
+      </section>
+    </main>
+
+    <!-- SCREEN 2: FULL TRACKER / EXPENSES -->
+    <main id="screen-expenses" class="screen">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="expenseSearchInput" placeholder="Search Karama, Fish, Coffee, Noor..." />
+        <button type="button" class="search-clear" id="expenseSearchClear">✕</button>
+      </div>
+
+      <div class="segmented" id="foodTypeSegment">
+        <button type="button" data-food="all" class="active">All</button>
+        <button type="button" data-food="food">🍽️ Food Only</button>
+        <button type="button" data-food="other">🛍️ Non-Food</button>
+      </div>
+
+      <div class="chips-scroll" id="categoryFilterChips"></div>
+
+      <div class="list-toolbar">
+        <span id="filteredSummaryText">31 items • 112.934 OMR</span>
+        <select id="expenseSortSelect">
+          <option value="order">Default Order</option>
+          <option value="high">Highest First</option>
+          <option value="low">Lowest First</option>
+          <option value="az">Name A → Z</option>
+        </select>
+      </div>
+
+      <div class="expense-list" id="fullExpenseList"></div>
+    </main>
+
+    <!-- SCREEN 3: AI SEARCH ENGINE -->
+    <main id="screen-ai" class="screen">
+      <section class="ai-hero">
+        <h2>
+          <span>✨ Expense AI Search</span>
+          <button type="button" id="aiSettingsToggle" style="border:none;background:rgba(255,255,255,0.18);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;cursor:pointer">⚙️ Mode</button>
+        </h2>
+        <p>Ask anything about your food spending, shops, totals, top expenses, or month comparisons. Works 100% offline + optional Gemini API.</p>
+        <div class="ai-input-bar">
+          <input type="text" id="aiQueryInput" placeholder="e.g. How much did I spend at Karama?" />
+          <button type="button" class="ai-send-btn" id="aiSendBtn">Ask</button>
+        </div>
+      </section>
+
+      <!-- Optional Gemini API Config -->
+      <section class="card" id="aiSettingsCard" style="display:none">
+        <div class="card-header">
+          <h3 class="card-title">AI Engine Settings</h3>
+          <button class="card-action" onclick="document.getElementById('aiSettingsCard').style.display='none'">Close</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-2);margin-top:0">
+          Built-in <strong>Instant Local AI</strong> computes exact OMR totals offline with zero setup. Optionally add a Gemini API key for open-ended financial coaching:
+        </p>
+        <div class="form-group">
+          <label>Optional Gemini API Key (saved only on this device)</label>
+          <input type="password" id="geminiKeyInput" placeholder="AIza..." />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" style="flex:1" onclick="saveAiKey()">Save Key</button>
+          <button class="btn btn-secondary" onclick="clearAiKey()">Use Offline Only</button>
+        </div>
+      </section>
+
+      <div class="ai-suggestions" id="aiSuggestionChips">
+        <button class="ai-sug" onclick="runAiPrompt('How much on food vs non-food?')">🍽️ Food vs Non-Food</button>
+        <button class="ai-sug" onclick="runAiPrompt('Total spent at Karama')">🛒 Karama total</button>
+        <button class="ai-sug" onclick="runAiPrompt('Top 5 biggest expenses')">📈 Top 5 expenses</button>
+        <button class="ai-sug" onclick="runAiPrompt('How much on fish, crab, chicken and fresh cut?')">🐟 Meat & Seafood</button>
+        <button class="ai-sug" onclick="runAiPrompt('Total at Noor and Baba')">🧾 Noor & Baba</button>
+        <button class="ai-sug" onclick="runAiPrompt('Coffee shop and snacks total')">☕ Coffee & snacks</button>
+        <button class="ai-sug" onclick="runAiPrompt('Items over 5 OMR')">💰 Over 5 OMR</button>
+        <button class="ai-sug" onclick="runAiPrompt('Compare with previous month')">📅 Compare months</button>
+        <button class="ai-sug" onclick="runAiPrompt('Give me savings tips')">💡 Savings tips</button>
+      </div>
+
+      <div class="ai-feed" id="aiChatFeed"></div>
+    </main>
+
+    <!-- SCREEN 4: MONTHLY UPDATE (TEXT + PDF + PREVIOUS MONTHS) -->
+    <main id="screen-update" class="screen">
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Monthly Update & Import</h3>
+          <span style="font-size:11.5px;color:var(--accent);font-weight:700" id="importTargetBadge">Target: Dec 2026</span>
+        </div>
+
+        <div class="form-group">
+          <label>Select Month to Update (Current or Previous Month)</label>
+          <div class="form-row-2">
+            <input type="month" id="importMonthPicker" />
+            <button type="button" class="btn btn-secondary" onclick="setImportToPrevMonth()">Use Previous Month</button>
+          </div>
+        </div>
+
+        <div class="segmented" id="importModeSegment">
+          <button type="button" data-mode="text" class="active">📝 Direct Text</button>
+          <button type="button" data-mode="pdf">📄 Import PDF</button>
+          <button type="button" data-mode="months">📅 All Months</button>
+        </div>
+
+        <!-- TEXT IMPORT -->
+        <div id="import-pane-text">
+          <p style="font-size:12.5px;color:var(--text-2);margin:0 0 8px">
+            Type or paste your monthly notes directly (WhatsApp / Notes format). Example: <code>Baba food - 4.500</code> or <code>Pazhampori -.800</code>.
+          </p>
+          <textarea id="bulkTextInput" class="textarea-box" placeholder="Grocery karama - 17.24&#10;Baba food -4.500&#10;Fresh cut - 1.190&#10;Pazhampori -.800&#10;Coffee shop - 1.200"></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" style="flex:1" onclick="parseBulkTextInput()">✨ Parse Expenses</button>
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('bulkTextInput').value='';clearImportPreview()">Clear</button>
+          </div>
+        </div>
+
+        <!-- PDF IMPORT -->
+        <div id="import-pane-pdf" style="display:none">
+          <label class="drop-zone" for="pdfFileInput">
+            <input type="file" id="pdfFileInput" accept="application/pdf,.pdf,.txt,.csv" />
+            <div style="font-size:32px;margin-bottom:6px">📄</div>
+            <div style="font-weight:700;font-size:14.5px;margin-bottom:3px">Tap to Select PDF / Receipt / Statement</div>
+            <div style="font-size:12px;color:var(--text-2)">Extracts text & OMR amounts automatically (.pdf, .txt, .csv)</div>
+          </label>
+          <div id="pdfStatusBox" style="display:none;margin-top:10px;font-size:12.5px;padding:10px;border-radius:12px;background:var(--card-2)"></div>
+          <details id="pdfRawDetails" style="display:none;margin-top:8px">
+            <summary style="font-size:12px;color:var(--text-2);cursor:pointer;font-weight:600">View extracted raw PDF text (editable)</summary>
+            <textarea id="pdfRawTextarea" class="textarea-box" style="margin-top:6px;min-height:110px"></textarea>
+            <button type="button" class="btn btn-secondary btn-block" style="margin-top:6px" onclick="reparseFromPdfRaw()">Re-parse Edited Text</button>
+          </details>
+        </div>
+
+        <!-- ALL MONTHS / PREVIOUS DATA MANAGER -->
+        <div id="import-pane-months" style="display:none">
+          <p style="font-size:12.5px;color:var(--text-2);margin:0 0 10px">
+            Switch between months, review previous month data, or add historical months for trend comparisons.
+          </p>
+          <div id="allMonthsList"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" style="flex:1" onclick="loadSamplePrevMonth()">📊 Load Sample Nov 2026</button>
+            <button type="button" class="btn btn-primary" style="flex:1" onclick="addNewEmptyMonth()">+ New Month</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PARSED PREVIEW CARD -->
+      <section class="card" id="importPreviewCard" style="display:none">
+        <div class="card-header">
+          <h3 class="card-title" id="previewCountTitle">Detected 0 Expenses</h3>
+          <span style="font-size:13px;font-weight:800;color:var(--accent)" id="previewTotalSum">0.000 OMR</span>
+        </div>
+        <div class="preview-table" id="importPreviewList"></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" style="flex:1" onclick="commitImport('append')">➕ Add to Month</button>
+          <button type="button" class="btn btn-danger" onclick="commitImport('replace')">Replace Month</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- SCREEN 5: INSIGHTS, BACKUP & IOS GUIDE -->
+    <main id="screen-insights" class="screen">
+      <!-- Month-over-Month Comparison -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Monthly Trend (Total vs Food)</h3>
+          <span style="font-size:11px;color:var(--text-2)">Tap bar to switch</span>
+        </div>
+        <div class="mom-chart" id="momChartBox"></div>
+        <div style="display:flex;justify-content:center;gap:16px;font-size:11.5px;color:var(--text-2);margin-top:8px">
+          <span><b style="color:var(--accent)">■</b> Total Spend</span>
+          <span><b style="color:#34D399">■</b> Food Spend</span>
+        </div>
+      </section>
+
+      <!-- Budget Settings -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Monthly Budget Target</h3>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group" style="margin:0">
+            <label>Total Limit (OMR)</label>
+            <input type="number" step="0.001" id="budgetTotalInput" />
+          </div>
+          <div class="form-group" style="margin:0">
+            <label>Food Limit (OMR)</label>
+            <input type="number" step="0.001" id="budgetFoodInput" />
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" style="margin-top:10px" onclick="saveBudgets()">Save Monthly Targets</button>
+      </section>
+
+      <!-- Two-Phone Live Cloud Sync -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">☁️ Two-Phone Auto Sync</h3>
+          <span class="sync-status-pill" id="cloudSyncStatus">Not Connected</span>
+        </div>
+        <p style="font-size:12px;color:var(--text-2);margin:0 0 10px;line-height:1.45">
+          Paste your free <b>Firebase Realtime Database URL</b> on both phones once. Any expense added or edited on either phone syncs automatically when you open or reload the app.
+        </p>
+        <div class="form-group" style="margin-bottom:8px">
+          <label>Firebase Database URL</label>
+          <input type="url" id="firebaseUrlInput" placeholder="https://expense-tracker-xxxxx-default-rtdb.firebaseio.com/" />
+        </div>
+        <div class="btn-row" style="margin-top:0">
+          <button type="button" class="btn btn-primary" style="flex:1" onclick="saveFirebaseUrl()">💾 Save & Connect</button>
+          <button type="button" class="btn btn-secondary" onclick="clearFirebaseUrl()">Disconnect</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" style="flex:1" onclick="uploadAndReloadCloud()">⬆️ Upload & Reload</button>
+          <button type="button" class="btn btn-secondary" style="flex:1" onclick="pullAndReloadCloud()">⬇️ Pull & Reload</button>
+        </div>
+      </section>
+
+      <!-- Export & Backup -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Export, Share & Backup</h3>
+        </div>
+        <div class="btn-row" style="margin-top:0">
+          <button type="button" class="btn btn-secondary" style="flex:1" onclick="copyTextSummary()">📋 Copy Text</button>
+          <button type="button" class="btn btn-secondary" style="flex:1" onclick="exportCsv()">📊 Export CSV</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" style="flex:1" onclick="window.print()">🖨️ Print / PDF</button>
+          <button type="button" class="btn btn-secondary" style="flex:1" onclick="exportJsonBackup()">💾 Backup JSON</button>
+        </div>
+        <div class="btn-row">
+          <label class="btn btn-primary" style="flex:1;margin:0">
+            📂 Upload & Reload JSON
+            <input type="file" accept=".json" style="display:none" onchange="restoreJsonBackup(event)" />
+          </label>
+        </div>
+      </section>
+
+      <!-- Install on iPhone Guide -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">📱 Install as an iOS App on iPhone</h3>
+        </div>
+        <div class="guide-step">
+          <div class="guide-num">1</div>
+          <div>Open this <b>expense-tracker.html</b> file in <b>Safari</b> on your iPhone (or host it free on GitHub Pages / Netlify Drop for full iOS Home Screen icon support).</div>
+        </div>
+        <div class="guide-step">
+          <div class="guide-num">2</div>
+          <div>Tap the iOS <b>Share</b> button (square with upward arrow) at the bottom of Safari.</div>
+        </div>
+        <div class="guide-step">
+          <div class="guide-num">3</div>
+          <div>Scroll down and tap <b>Add to Home Screen</b> → name it <b>Expense Tracker</b> → tap <b>Add</b>.</div>
+        </div>
+        <div class="guide-step" style="margin-bottom:0">
+          <div class="guide-num">4</div>
+          <div>It launches full-screen just like a native iOS app and saves all your months privately on your iPhone!</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Quick Add Button -->
+    <button type="button" class="fab" id="fabAddBtn" onclick="openExpenseModal()" aria-label="Add Expense">+</button>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="tab-bar">
+      <button type="button" class="tab-btn active" data-tab="home" onclick="goTab('home')">
+        <span class="t-ico">🏠</span>
+        <span>Overview</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="expenses" onclick="goTab('expenses')">
+        <span class="t-ico">🧾</span>
+        <span>Expenses</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="ai" onclick="goTab('ai')">
+        <span class="t-ico">✨</span>
+        <span>AI Search</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="update" onclick="goTab('update')">
+        <span class="t-ico">📥</span>
+        <span>Update</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="insights" onclick="goTab('insights')">
+        <span class="t-ico">📊</span>
+        <span>Insights</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Add / Edit Expense Modal Sheet -->
+  <div class="sheet-backdrop" id="expenseSheet">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="card-header" style="margin-bottom:14px">
+        <h3 class="card-title" id="expenseModalTitle">Add Expense</h3>
+        <button class="card-action" onclick="closeExpenseModal()">Cancel</button>
+      </div>
+      <form id="expenseForm" onsubmit="saveExpenseForm(event)">
+        <input type="hidden" id="editExpenseId" />
+        <div class="form-group">
+          <label>Expense Name / Shop</label>
+          <input type="text" id="expTitleInput" placeholder="e.g. Grocery karama, Baba food, Coffee shop" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Amount (OMR)</label>
+            <input type="number" step="0.001" min="0.001" id="expAmountInput" placeholder="0.000" required />
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="expDateInput" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="expCategoryInput"></select>
+        </div>
+        <div class="form-group">
+          <label>Notes (Optional)</label>
+          <input type="text" id="expNoteInput" placeholder="e.g. Lunch with friends, weekly groceries" />
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary" style="flex:1">Save Expense</button>
+          <button type="button" id="deleteExpenseBtn" class="btn btn-danger" style="display:none" onclick="deleteCurrentExpense()">Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Month Switcher Sheet -->
+  <div class="sheet-backdrop" id="monthSheet">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="card-header">
+        <h3 class="card-title">Select Month</h3>
+        <button class="card-action" onclick="closeMonthSheet()">Done</button>
+      </div>
+      <div id="monthSheetList"></div>
+      <div class="form-row-2" style="margin-top:12px">
+        <input type="month" id="jumpMonthInput" style="padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--card-2);color:var(--text)" />
+        <button type="button" class="btn btn-primary" onclick="jumpToSelectedMonth()">Open Month</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toastEl"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CATEGORIES & INITIAL DATA (December 2026 — exact 112.934 OMR)
+    // =========================================================================
+    const STORAGE_KEY = 'omr_food_expense_tracker_v1';
+    const DEFAULT_MONTH = '2026-12';
+
+    const CATEGORIES = [
+      { id: 'groceries', name: 'Groceries', icon: '🛒', color: '#10B981', bg: 'rgba(16,185,129,0.14)', isFood: true },
+      { id: 'meat',      name: 'Meat & Seafood', icon: '🐟', color: '#0EA5E9', bg: 'rgba(14,165,233,0.14)', isFood: true },
+      { id: 'dining',    name: 'Dining & Delivery', icon: '🍽️', color: '#F59E0B', bg: 'rgba(245,158,11,0.16)', isFood: true },
+      { id: 'cafes',     name: 'Cafés & Snacks', icon: '☕', color: '#EC4899', bg: 'rgba(236,72,153,0.14)', isFood: true },
+      { id: 'shopping',  name: 'Household & Shopping', icon: '🛍️', color: '#8B5CF6', bg: 'rgba(139,92,246,0.14)', isFood: false },
+      { id: 'bills',     name: 'Bills & Utilities', icon: '📱', color: '#3B82F6', bg: 'rgba(59,130,246,0.14)', isFood: false },
+      { id: 'misc',      name: 'Cigarettes & Misc', icon: '🚬', color: '#64748B', bg: 'rgba(100,116,139,0.15)', isFood: false }
+    ];
+
+    const CAT_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+    const INITIAL_DEC_2026 = [
+      { title: 'Grocery karama', amount: 17.240, category: 'groceries' },
+      { title: 'Baba food', amount: 4.500, category: 'dining' },
+      { title: 'Fresh cut', amount: 1.190, category: 'meat' },
+      { title: 'Temu', amount: 6.440, category: 'shopping' },
+      { title: 'Banana leaf & maggie', amount: 1.500, category: 'dining' },
+      { title: 'Pazhampori', amount: 0.800, category: 'cafes' },
+      { title: 'Annachi kada', amount: 2.900, category: 'groceries' },
+      { title: 'Spar', amount: 4.270, category: 'groceries' },
+      { title: 'Tely', amount: 1.300, category: 'bills' },
+      { title: 'Dosa batter', amount: 1.500, category: 'groceries' },
+      { title: 'Fish, crab freshcut', amount: 5.000, category: 'meat' },
+      { title: 'Nesto', amount: 7.200, category: 'groceries' },
+      { title: 'Knife', amount: 0.650, category: 'shopping' },
+      { title: 'Tree, hand towel, bedsheet', amount: 10.390, category: 'shopping' },
+      { title: 'Coffe shop', amount: 5.100, category: 'cafes' },
+      { title: 'Karama', amount: 2.250, category: 'groceries' },
+      { title: 'Talabat', amount: 4.920, category: 'dining' },
+      { title: 'Karama', amount: 4.779, category: 'groceries' },
+      { title: 'Coffe shop', amount: 1.100, category: 'cafes' },
+      { title: 'Noor', amount: 3.660, category: 'groceries' },
+      { title: 'Baba', amount: 5.600, category: 'dining' },
+      { title: 'Noor', amount: 3.380, category: 'groceries' },
+      { title: 'Cigarettes', amount: 0.350, category: 'misc' },
+      { title: 'Eatout', amount: 2.000, category: 'dining' },
+      { title: 'Khedmah', amount: 5.000, category: 'bills' },
+      { title: 'Cigarettes', amount: 0.150, category: 'misc' },
+      { title: 'Pizza', amount: 2.700, category: 'dining' },
+      { title: 'Fish', amount: 1.700, category: 'meat' },
+      { title: 'Fresh cut', amount: 1.275, category: 'meat' },
+      { title: 'Chicken', amount: 1.700, category: 'meat' },
+      { title: 'Noor', amount: 2.390, category: 'groceries' }
+    ];
+
+    function buildInitialState() {
+      const items = INITIAL_DEC_2026.map((item, idx) => ({
+        id: 'dec26_' + (idx + 1),
+        title: item.title,
+        amount: roundOMR(item.amount),
+        category: item.category,
+        date: `2026-12-${String(Math.min(18, Math.max(1, Math.ceil((idx + 1) * 18 / INITIAL_DEC_2026.length)))).padStart(2, '0')}`,
+        note: ''
+      }));
+      return {
+        activeMonth: DEFAULT_MONTH,
+        darkMode: false,
+        budgets: { total: 150.000, food: 110.000 },
+        geminiKey: '',
+        firebaseUrl: '',
+        updatedAt: 0,
+        months: {
+          '2026-12': items
+        }
+      };
+    }
+
+    let state = loadState();
+    let filterFoodType = 'all';
+    let filterCategory = 'all';
+    let searchQuery = '';
+    let sortMode = 'order';
+    let pendingImportItems = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return buildInitialState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.months || typeof parsed.months !== 'object') return buildInitialState();
+        return {
+          activeMonth: parsed.activeMonth || DEFAULT_MONTH,
+          darkMode: !!parsed.darkMode,
+          budgets: parsed.budgets || { total: 150, food: 110 },
+          geminiKey: parsed.geminiKey || '',
+          firebaseUrl: parsed.firebaseUrl || '',
+          updatedAt: parsed.updatedAt || 0,
+          months: parsed.months
+        };
+      } catch (e) {
+        return buildInitialState();
+      }
+    }
+
+    function saveState(pushCloud = true) {
+      try {
+        if (pushCloud) state.updatedAt = Date.now();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Storage full — export JSON backup');
+      }
+      if (pushCloud && state.firebaseUrl) {
+        syncPushToCloud(false);
+      }
+    }
+
+    // =========================================================================
+    // CLOUD SYNC (Firebase Realtime Database REST API) & RELOAD
+    // =========================================================================
+    function getFirebaseEndpoint() {
+      const base = (state.firebaseUrl || '').trim().replace(/\/+$/, '');
+      if (!base) return '';
+      return base.endsWith('.json') ? base : base + '/expense_tracker_v1.json';
+    }
+
+    function updateSyncStatusUI(text, isLive = false) {
+      const el = document.getElementById('cloudSyncStatus');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle('live', isLive);
+    }
+
+    async function syncPushToCloud(showMsg = true) {
+      const endpoint = getFirebaseEndpoint();
+      if (!endpoint) {
+        if (showMsg) showToast('Add Firebase URL in Insights → Two-Phone Auto Sync');
+        return false;
+      }
+      try {
+        const payload = {
+          updatedAt: state.updatedAt || Date.now(),
+          budgets: state.budgets,
+          months: state.months
+        };
+        const res = await fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        updateSyncStatusUI('☁️ Synced', true);
+        if (showMsg) showToast('☁️ Uploaded to cloud!');
+        return true;
+      } catch (err) {
+        updateSyncStatusUI('Sync Error', false);
+        if (showMsg) showToast('Cloud upload failed — check URL/internet');
+        return false;
+      }
+    }
+
+    async function syncPullFromCloud(forceApply = false, showMsg = false) {
+      const endpoint = getFirebaseEndpoint();
+      if (!endpoint) return false;
+      const btn = document.getElementById('reloadSyncBtn');
+      if (btn) btn.classList.add('spinning');
+      try {
+        const res = await fetch(endpoint + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data && data.months && typeof data.months === 'object') {
+          const cloudTs = Number(data.updatedAt) || 0;
+          if (forceApply || cloudTs > (state.updatedAt || 0)) {
+            state.months = data.months;
+            if (data.budgets) state.budgets = data.budgets;
+            state.updatedAt = cloudTs || Date.now();
+            saveState(false);
+            renderAll();
+            updateSyncStatusUI('☁️ Live Synced', true);
+            if (showMsg) showToast('☁️ Updated with latest data!');
+            return true;
+          }
+          updateSyncStatusUI('☁️ Up to date', true);
+          if (showMsg) showToast('Already up to date');
+          return true;
+        } else {
+          // Empty cloud database -> seed it with current phone's data
+          await syncPushToCloud(false);
+          updateSyncStatusUI('☁️ Synced', true);
+          if (showMsg) showToast('☁️ Initial data uploaded to cloud');
+          return true;
+        }
+      } catch (err) {
+        updateSyncStatusUI('Offline', false);
+        if (showMsg) showToast('Could not reach cloud — check internet');
+        return false;
+      } finally {
+        if (btn) btn.classList.remove('spinning');
+      }
+    }
+
+    async function handleHeaderReload() {
+      const btn = document.getElementById('reloadSyncBtn');
+      if (btn) btn.classList.add('spinning');
+      if (state.firebaseUrl) {
+        await syncPullFromCloud(true, true);
+      } else {
+        showToast('Reloading app...');
+        setTimeout(() => window.location.reload(), 250);
+      }
+    }
+
+    async function saveFirebaseUrl() {
+      const raw = document.getElementById('firebaseUrlInput').value.trim();
+      if (!raw || !raw.startsWith('https://')) {
+        showToast('Enter a valid https:// Firebase Database URL');
+        return;
+      }
+      state.firebaseUrl = raw.replace(/\/+$/, '');
+      saveState(false);
+      updateSyncStatusUI('Connecting...', false);
+      await syncPullFromCloud(true, true);
+    }
+
+    function clearFirebaseUrl() {
+      state.firebaseUrl = '';
+      document.getElementById('firebaseUrlInput').value = '';
+      saveState(false);
+      updateSyncStatusUI('Not Connected', false);
+      showToast('Cloud sync disconnected');
+    }
+
+    async function uploadAndReloadCloud() {
+      if (!state.firebaseUrl) {
+        showToast('Paste your Firebase URL and tap Save & Connect first');
+        return;
+      }
+      state.updatedAt = Date.now();
+      saveState(false);
+      const ok = await syncPushToCloud(true);
+      if (ok) {
+        setTimeout(() => window.location.reload(), 600);
+      }
+    }
+
+    async function pullAndReloadCloud() {
+      if (!state.firebaseUrl) {
+        showToast('Paste your Firebase URL and tap Save & Connect first');
+        return;
+      }
+      const ok = await syncPullFromCloud(true, true);
+      if (ok) {
+        setTimeout(() => window.location.reload(), 600);
+      }
+    }
+
+    // =========================================================================
+    // 2. HELPERS (OMR 3-decimal precision, dates, auto-categorizer)
+    // =========================================================================
+    function roundOMR(n) {
+      return Math.round((Number(n) + Number.EPSILON) * 1000) / 1000;
+    }
+
+    function fmtOMR(n) {
+      return roundOMR(n || 0).toFixed(3);
+    }
+
+    function monthLabel(ym, short = false) {
+      const [y, m] = ym.split('-').map(Number);
+      const d = new Date(y, (m || 1) - 1, 1);
+      return d.toLocaleDateString('en-US', { month: short ? 'short' : 'long', year: 'numeric' });
+    }
+
+    function shiftMonth(ym, delta) {
+      const [y, m] = ym.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getMonthItems(ym = state.activeMonth) {
+      return state.months[ym] || [];
+    }
+
+    function isFoodCategory(catId) {
+      return !!(CAT_MAP[catId] && CAT_MAP[catId].isFood);
+    }
+
+    function autoCategorize(title) {
+      const t = (title || '').toLowerCase();
+      if (/(fish|crab|chicken|mutton|beef|meat|prawn|shrimp|fresh\s*cut|freshcut|butcher|seafood)/.test(t)) return 'meat';
+      if (/(coffee|coffe|cafe|tea|chai|karak|pazhampori|snack|bakery|cake|ice\s*cream|juice|shake|sweet|donut|pastry)/.test(t)) return 'cafes';
+      if (/(baba|talabat|eat\s*out|eatout|pizza|burger|biryani|shawarma|mandi|restaurant|hotel|maggie|banana\s*leaf|kfc|mcdonald|lunch|dinner|breakfast|food|grill|broast|kebab|parotta|meals|curry)/.test(t)) return 'dining';
+      if (/(karama|nesto|spar|noor|lulu|carrefour|hypermarket|supermarket|grocery|groceries|annachi|kada|batter|milk|bread|rice|veg|fruit|egg|oil|water|market|mart|provision|baqala)/.test(t)) return 'groceries';
+      if (/(cigarette|smoke|tobacco|vape|marlboro)/.test(t)) return 'misc';
+      if (/(khedmah|omantel|ooredoo|vodafone|tely|bill|recharge|electricity|wifi|internet|rent|petrol|fuel|taxi|uber|otas)/.test(t)) return 'bills';
+      if (/(temu|amazon|shein|knife|towel|bedsheet|tree|cloth|shirt|shoe|home|kitchen|soap|shampoo|clean|detergent|pharmacy|medicine)/.test(t)) return 'shopping';
+      return 'groceries';
+    }
+
+    function normalizeMerchant(title) {
+      const t = (title || '').trim().toLowerCase();
+      if (t.includes('karama')) return 'Karama';
+      if (t.includes('noor')) return 'Noor';
+      if (t.includes('baba')) return 'Baba';
+      if (t.includes('fresh cut') || t.includes('freshcut')) return 'Fresh Cut';
+      if (t.includes('coffe') || t.includes('coffee')) return 'Coffee Shop';
+      if (t.includes('cigarette')) return 'Cigarettes';
+      if (t.includes('nesto')) return 'Nesto';
+      if (t.includes('spar')) return 'Spar';
+      if (t.includes('talabat')) return 'Talabat';
+      if (t.includes('temu')) return 'Temu';
+      if (t.includes('khedmah')) return 'Khedmah';
+      return title.trim();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastEl');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    // Generate crisp PNG Apple Touch Icon via canvas
+    function generateAppleTouchIcon() {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 180; c.height = 180;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 180, 180);
+        g.addColorStop(0, '#0F766E');
+        g.addColorStop(1, '#10B981');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 180, 180);
+        ctx.font = '90px -apple-system, Apple Color Emoji, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🥗', 90, 96);
+        document.getElementById('apple-touch-icon').href = c.toDataURL('image/png');
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION & RENDER PIPELINE
+    // =========================================================================
+    function goTab(tab, subMode) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + tab).classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.getElementById('fabAddBtn').style.display = (tab === 'home' || tab === 'expenses') ? 'grid' : 'none';
+
+      if (tab === 'update' && subMode) {
+        setImportMode(subMode);
+      }
+      if (tab === 'insights') renderInsights();
+      if (tab === 'update') renderAllMonthsList();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderAll() {
+      // Theme
+      document.body.classList.toggle('dark', !!state.darkMode);
+      document.getElementById('themeToggleBtn').textContent = state.darkMode ? '☀️' : '🌙';
+
+      // Header month label
+      document.getElementById('monthPickerBtn').textContent = monthLabel(state.activeMonth, true);
+      document.getElementById('importMonthPicker').value = state.activeMonth;
+      document.getElementById('importTargetBadge').textContent = 'Target: ' + monthLabel(state.activeMonth, true);
+
+      renderHome();
+      renderExpensesScreen();
+      renderAllMonthsList();
+      renderInsights();
+    }
+
+    function computeStats(items) {
+      let total = 0, food = 0, other = 0;
+      const byCat = {};
+      CATEGORIES.forEach(c => byCat[c.id] = { ...c, total: 0, count: 0 });
+      const byMerchant = {};
+
+      items.forEach(it => {
+        const amt = roundOMR(it.amount);
+        total = roundOMR(total + amt);
+        if (isFoodCategory(it.category)) food = roundOMR(food + amt);
+        else other = roundOMR(other + amt);
+
+        const cid = CAT_MAP[it.category] ? it.category : 'misc';
+        byCat[cid].total = roundOMR(byCat[cid].total + amt);
+        byCat[cid].count += 1;
+
+        const m = normalizeMerchant(it.title);
+        if (!byMerchant[m]) byMerchant[m] = { name: m, total: 0, count: 0, category: cid };
+        byMerchant[m].total = roundOMR(byMerchant[m].total + amt);
+        byMerchant[m].count += 1;
+      });
+
+      const foodPct = total > 0 ? (food / total) * 100 : 0;
+      const otherPct = total > 0 ? 100 - foodPct : 0;
+
+      return {
+        total, food, other, foodPct, otherPct,
+        count: items.length,
+        avg: items.length ? total / items.length : 0,
+        byCat: Object.values(byCat).filter(c => c.total > 0).sort((a, b) => b.total - a.total),
+        topMerchants: Object.values(byMerchant).sort((a, b) => b.total - a.total)
+      };
+    }
+
+    function renderHome() {
+      const items = getMonthItems();
+      const s = computeStats(items);
+      const prevYm = shiftMonth(state.activeMonth, -1);
+      const prevItems = getMonthItems(prevYm);
+      const prevTotal = computeStats(prevItems).total;
+
+      document.getElementById('heroMonthLabel').textContent = monthLabel(state.activeMonth) + ' Total';
+      document.getElementById('heroTotal').textContent = fmtOMR(s.total);
+      document.getElementById('heroFoodVal').textContent = fmtOMR(s.food) + ' OMR';
+      document.getElementById('heroOtherVal').textContent = fmtOMR(s.other) + ' OMR';
+      document.getElementById('heroFoodPct').textContent = s.foodPct.toFixed(1) + '%';
+      document.getElementById('heroOtherPct').textContent = s.otherPct.toFixed(1) + '%';
+
+      let deltaText = `${s.count} item${s.count === 1 ? '' : 's'}`;
+      if (prevTotal > 0 && s.total > 0) {
+        const diff = roundOMR(s.total - prevTotal);
+        const pct = ((diff / prevTotal) * 100).toFixed(0);
+        deltaText = diff >= 0 ? `↑ ${Math.abs(pct)}% vs ${monthLabel(prevYm, true).split(' ')[0]}` : `↓ ${Math.abs(pct)}% vs ${monthLabel(prevYm, true).split(' ')[0]}`;
+      }
+      document.getElementById('heroDeltaBadge').textContent = deltaText;
+
+      document.getElementById('heroMetaText').textContent = s.count
+        ? `Avg ${fmtOMR(s.avg)} OMR/entry • ${s.foodPct.toFixed(1)}% on Food`
+        : 'No expenses yet for this month — add or import below';
+
+      // Budget progress
+      const limit = Number(state.budgets.total) || 150;
+      const pctUsed = Math.min(100, (s.total / limit) * 100);
+      const remain = roundOMR(limit - s.total);
+      document.getElementById('budgetStatusText').textContent = `Budget: ${fmtOMR(limit)} OMR`;
+      document.getElementById('budgetRemainText').textContent = remain >= 0 ? `${fmtOMR(remain)} left` : `${fmtOMR(Math.abs(remain))} over!`;
+      const fill = document.getElementById('budgetProgressFill');
+      fill.style.width = pctUsed + '%';
+      fill.className = 'progress-fill' + (remain < 0 ? ' over' : pctUsed > 80 ? ' warn' : '');
+
+      // Donut Chart
+      const donutWrap = document.getElementById('homeDonutWrap');
+      if (!s.byCat.length) {
+        donutWrap.innerHTML = `<div class="empty-state" style="width:100%;padding:12px"><div class="e-ico">🥗</div><div>No spending data for ${monthLabel(state.activeMonth)}</div><button class="btn btn-primary" style="margin-top:10px" onclick="goTab('update','text')">Import via Text or PDF</button></div>`;
+      } else {
+        const r = 48, circ = 2 * Math.PI * r;
+        let offset = 0;
+        const segments = s.byCat.map(c => {
+          const len = (c.total / s.total) * circ;
+          const seg = `<circle cx="63" cy="63" r="${r}" fill="none" stroke="${c.color}" stroke-width="18" stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 63 63)" />`;
+          offset += len;
+          return seg;
+        }).join('');
+
+        const legend = s.byCat.map(c => `
+          <div class="cat-row" onclick="jumpFilterCategory('${c.id}')">
+            <span class="cat-dot" style="background:${c.color}"></span>
+            <span class="cat-name">${c.icon} ${c.name}</span>
+            <span class="cat-val">${fmtOMR(c.total)}</span>
+          </div>
+        `).join('');
+
+        donutWrap.innerHTML = `
+          <div class="donut-svg-box">
+            <svg viewBox="0 0 126 126" width="126" height="126">
+              <circle cx="63" cy="63" r="${r}" fill="none" stroke="var(--card-2)" stroke-width="18" />
+              ${segments}
+            </svg>
+            <div class="donut-center">
+              <div class="pct">${s.foodPct.toFixed(0)}%</div>
+              <div class="lbl">Food Share</div>
+            </div>
+          </div>
+          <div class="cat-legend">${legend}</div>
+        `;
+      }
+
+      // Top Merchants
+      const mList = document.getElementById('topMerchantsList');
+      const top5 = s.topMerchants.slice(0, 5);
+      if (!top5.length) {
+        mList.innerHTML = `<div style="font-size:13px;color:var(--text-2);text-align:center;padding:8px">Add expenses to see top shops</div>`;
+      } else {
+        const maxM = top5[0].total || 1;
+        mList.innerHTML = top5.map(m => `
+          <div data-merchant="${escapeHtml(m.name)}" onclick="jumpSearchMerchant(this.dataset.merchant)" style="cursor:pointer">
+            <div class="bar-item-head">
+              <span class="bar-item-name">${CAT_MAP[m.category]?.icon || '🧾'} ${escapeHtml(m.name)} <span class="bar-item-count">${m.count}×</span></span>
+              <span style="font-weight:700;font-variant-numeric:tabular-nums">${fmtOMR(m.total)} OMR</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${(m.total / maxM) * 100}%"></div></div>
+          </div>
+        `).join('');
+      }
+
+      // Recent 5 items
+      const recentEl = document.getElementById('homeRecentList');
+      const recent = [...items].slice(-5).reverse();
+      recentEl.innerHTML = recent.length
+        ? recent.map(renderExpenseRow).join('')
+        : `<div style="font-size:13px;color:var(--text-2);text-align:center;padding:10px">No items recorded yet.</div>`;
+    }
+
+    function renderExpenseRow(it) {
+      const c = CAT_MAP[it.category] || CAT_MAP.misc;
+      return `
+        <div class="expense-item" onclick="openExpenseModal('${it.id}')">
+          <div class="expense-ico" style="background:${c.bg}">${c.icon}</div>
+          <div class="expense-info">
+            <div class="expense-title">${escapeHtml(it.title)}</div>
+            <div class="expense-sub">
+              <span>${c.name}</span>
+              <span class="${c.isFood ? 'food-pill' : 'other-pill'}">${c.isFood ? 'Food' : 'Other'}</span>
+              ${it.date ? `<span>• ${it.date.slice(5)}</span>` : ''}
+            </div>
+          </div>
+          <div class="expense-amt">
+            ${fmtOMR(it.amount)}
+            <small>OMR</small>
+          </div>
+          <button type="button" class="expense-edit-btn" aria-label="Edit Expense" title="Edit Expense" onclick="event.stopPropagation();openExpenseModal('${it.id}')">✏️</button>
+        </div>
+      `;
+    }
+
+    function renderExpensesScreen() {
+      // Category filter chips
+      const chipsEl = document.getElementById('categoryFilterChips');
+      chipsEl.innerHTML = `<button class="chip ${filterCategory === 'all' ? 'active' : ''}" onclick="setFilterCategory('all')">All Categories</button>` +
+        CATEGORIES.map(c => `<button class="chip ${filterCategory === c.id ? 'active' : ''}" onclick="setFilterCategory('${c.id}')">${c.icon} ${c.name}</button>`).join('');
+
+      let list = [...getMonthItems()];
+      if (filterFoodType === 'food') list = list.filter(it => isFoodCategory(it.category));
+      if (filterFoodType === 'other') list = list.filter(it => !isFoodCategory(it.category));
+      if (filterCategory !== 'all') list = list.filter(it => it.category === filterCategory);
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        list = list.filter(it =>
+          it.title.toLowerCase().includes(q) ||
+          (it.note || '').toLowerCase().includes(q) ||
+          (CAT_MAP[it.category]?.name || '').toLowerCase().includes(q)
+        );
+      }
+
+      if (sortMode === 'high') list.sort((a, b) => b.amount - a.amount);
+      else if (sortMode === 'low') list.sort((a, b) => a.amount - b.amount);
+      else if (sortMode === 'az') list.sort((a, b) => a.title.localeCompare(b.title));
+
+      const sum = list.reduce((acc, x) => roundOMR(acc + x.amount), 0);
+      document.getElementById('filteredSummaryText').textContent = `${list.length} item${list.length === 1 ? '' : 's'} • ${fmtOMR(sum)} OMR`;
+
+      const container = document.getElementById('fullExpenseList');
+      container.innerHTML = list.length
+        ? list.map(renderExpenseRow).join('')
+        : `<div class="empty-state"><div class="e-ico">🔎</div><div>No matching expenses found</div></div>`;
+    }
+
+    function setFilterCategory(cat) {
+      filterCategory = cat;
+      renderExpensesScreen();
+    }
+
+    function jumpFilterCategory(cat) {
+      filterCategory = cat;
+      filterFoodType = 'all';
+      searchQuery = '';
+      document.getElementById('expenseSearchInput').value = '';
+      document.querySelectorAll('#foodTypeSegment button').forEach(b => b.classList.toggle('active', b.dataset.food === 'all'));
+      goTab('expenses');
+      renderExpensesScreen();
+    }
+
+    function jumpSearchMerchant(name) {
+      filterCategory = 'all';
+      filterFoodType = 'all';
+      searchQuery = name === 'Coffee Shop' ? 'coffe' : name;
+      document.getElementById('expenseSearchInput').value = searchQuery;
+      document.getElementById('expenseSearchClear').style.display = 'block';
+      goTab('expenses');
+      renderExpensesScreen();
+    }
+
+    // =========================================================================
+    // 4. ADD / EDIT / DELETE EXPENSE MODAL
+    // =========================================================================
+    function openExpenseModal(id = null) {
+      const sel = document.getElementById('expCategoryInput');
+      sel.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.icon} ${c.name} ${c.isFood ? '(Food)' : '(Other)'}</option>`).join('');
+
+      const items = getMonthItems();
+      const existing = id ? items.find(x => x.id === id) : null;
+
+      document.getElementById('expenseModalTitle').textContent = existing ? 'Edit Expense' : 'Add Expense';
+      document.getElementById('editExpenseId').value = existing ? existing.id : '';
+      document.getElementById('expTitleInput').value = existing ? existing.title : '';
+      document.getElementById('expAmountInput').value = existing ? fmtOMR(existing.amount) : '';
+      document.getElementById('expCategoryInput').value = existing ? existing.category : 'groceries';
+      const [actY, actM] = state.activeMonth.split('-').map(Number);
+      const maxDay = new Date(actY, actM, 0).getDate();
+      const safeDay = String(Math.min(new Date().getDate(), maxDay)).padStart(2, '0');
+      document.getElementById('expDateInput').value = existing?.date || `${state.activeMonth}-${safeDay}`;
+      document.getElementById('expNoteInput').value = existing?.note || '';
+      document.getElementById('deleteExpenseBtn').style.display = existing ? 'inline-flex' : 'none';
+
+      document.getElementById('expenseSheet').classList.add('open');
+    }
+
+    function closeExpenseModal() {
+      document.getElementById('expenseSheet').classList.remove('open');
+    }
+
+    document.getElementById('expTitleInput').addEventListener('input', e => {
+      if (!document.getElementById('editExpenseId').value) {
+        document.getElementById('expCategoryInput').value = autoCategorize(e.target.value);
+      }
+    });
+
+    function saveExpenseForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('editExpenseId').value;
+      const title = document.getElementById('expTitleInput').value.trim();
+      const amount = roundOMR(parseFloat(document.getElementById('expAmountInput').value));
+      const category = document.getElementById('expCategoryInput').value;
+      const date = document.getElementById('expDateInput').value;
+      const note = document.getElementById('expNoteInput').value.trim();
+
+      if (!title || !(amount > 0)) {
+        showToast('Enter a valid name and OMR amount');
+        return;
+      }
+
+      if (!state.months[state.activeMonth]) state.months[state.activeMonth] = [];
+      const arr = state.months[state.activeMonth];
+
+      if (id) {
+        const idx = arr.findIndex(x => x.id === id);
+        if (idx >= 0) arr[idx] = { ...arr[idx], title, amount, category, date, note };
+        showToast('Expense updated');
+      } else {
+        arr.push({ id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), title, amount, category, date, note });
+        showToast(`Added ${title} (${fmtOMR(amount)} OMR)`);
+      }
+
+      saveState();
+      closeExpenseModal();
+      renderAll();
+    }
+
+    function deleteCurrentExpense() {
+      const id = document.getElementById('editExpenseId').value;
+      if (!id) return;
+      if (!confirm('Delete this expense?')) return;
+      state.months[state.activeMonth] = getMonthItems().filter(x => x.id !== id);
+      saveState();
+      closeExpenseModal();
+      renderAll();
+      showToast('Expense deleted');
+    }
+
+    // =========================================================================
+    // 5. AI SEARCH ENGINE (Instant Offline NLP + Optional Gemini Live Mode)
+    // =========================================================================
+    function initAiGreeting() {
+      const feed = document.getElementById('aiChatFeed');
+      if (feed.children.length) return;
+      const s = computeStats(getMonthItems());
+      appendAiMessage('bot', `
+        <div><strong>Hi! I'm your Food Expense AI.</strong></div>
+        <div style="margin-top:4px">For <b>${monthLabel(state.activeMonth)}</b>, you have <b>${s.count} expenses</b> totaling <b>${fmtOMR(s.total)} OMR</b> — <b>${s.foodPct.toFixed(1)}%</b> on food (${fmtOMR(s.food)} OMR).</div>
+        <div style="margin-top:6px;font-size:12px;color:var(--text-2)">Try asking: <i>"Total at Karama"</i>, <i>"Items over 5 OMR"</i>, <i>"Fish and chicken total"</i>, or <i>"Savings tips"</i>.</div>
+      `);
+    }
+
+    function appendAiMessage(role, html) {
+      const feed = document.getElementById('aiChatFeed');
+      const div = document.createElement('div');
+      div.className = 'ai-msg ' + role;
+      div.innerHTML = html;
+      feed.prepend(div);
+    }
+
+    function runAiPrompt(text) {
+      document.getElementById('aiQueryInput').value = text;
+      handleAiSearch();
+    }
+
+    async function handleAiSearch() {
+      const input = document.getElementById('aiQueryInput');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      appendAiMessage('user', escapeHtml(q));
+
+      // Try optional Gemini API if user saved a key
+      if (state.geminiKey && navigator.onLine) {
+        const loadingId = 'ai_load_' + Date.now();
+        appendAiMessage('bot', `<div id="${loadingId}">✨ Thinking with Gemini...</div>`);
+        try {
+          const reply = await queryGeminiApi(q);
+          const el = document.getElementById(loadingId);
+          if (el) el.parentElement.innerHTML = `<div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:4px">✨ Gemini Live AI</div><div>${escapeHtml(reply).replace(/\n/g, '<br>')}</div>`;
+          return;
+        } catch (err) {
+          const el = document.getElementById(loadingId);
+          if (el) el.parentElement.remove();
+        }
+      }
+
+      // Built-in Instant Local AI Engine
+      const html = localAiEngine(q);
+      appendAiMessage('bot', html);
+    }
+
+    async function queryGeminiApi(question) {
+      const allData = {};
+      Object.keys(state.months).sort().forEach(ym => {
+        allData[ym] = state.months[ym].map(x => ({ title: x.title, amount_omr: x.amount, category: x.category }));
+      });
+      const prompt = `You are a helpful personal food expense assistant. Currency is OMR (3 decimal places). Active month is ${state.activeMonth}. Data: ${JSON.stringify(allData)}. Answer concisely and accurately: ${question}`;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      if (!res.ok) throw new Error('API Error');
+      const json = await res.json();
+      return json?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response';
+    }
+
+    function localAiEngine(rawQ) {
+      const q = rawQ.toLowerCase().trim();
+      const items = getMonthItems();
+      const s = computeStats(items);
+      const mName = monthLabel(state.activeMonth);
+
+      if (!items.length && !q.includes('compar') && !q.includes('all month') && !q.includes('previous')) {
+        return `There are no expenses recorded for <b>${mName}</b> yet. Go to the <b>Update</b> tab to paste your monthly text or upload a PDF.`;
+      }
+
+      // 1. Month-over-Month Comparison / Previous Month
+      if (/(compar|previous|last month|trend|history|all month)/.test(q)) {
+        const keys = Object.keys(state.months).filter(k => (state.months[k] || []).length > 0).sort();
+        if (keys.length < 2) {
+          return `
+            <div><strong>📅 Month Comparison</strong></div>
+            <div style="margin-top:5px">Currently you only have data for <b>${mName}</b> (${fmtOMR(s.total)} OMR).</div>
+            <div style="margin-top:6px;font-size:12.5px;color:var(--text-2)">Add a previous month in the <b>Update → All Months</b> tab (via text, PDF, or sample Nov 2026) to compare spending trends!</div>
+          `;
+        }
+        const prevYm = shiftMonth(state.activeMonth, -1);
+        const prevStats = computeStats(getMonthItems(prevYm));
+        const rows = keys.slice(-6).map(ym => {
+          const st = computeStats(state.months[ym]);
+          return `<div class="ai-mini-row"><span>${monthLabel(ym, true)} (${st.count} items)</span><b>${fmtOMR(st.total)} OMR</b></div>`;
+        }).join('');
+        let diffLine = '';
+        if (prevStats.total > 0) {
+          const diff = roundOMR(s.total - prevStats.total);
+          const pct = ((diff / prevStats.total) * 100).toFixed(1);
+          diffLine = `<div style="margin-top:6px">Compared to <b>${monthLabel(prevYm)}</b> (${fmtOMR(prevStats.total)} OMR), ${mName} is <b>${diff >= 0 ? 'higher by +' : 'lower by -'}${fmtOMR(Math.abs(diff))} OMR (${Math.abs(pct)}%)</b>.</div>`;
+        }
+        return `<div><strong>📅 Monthly Spending Comparison</strong></div>${diffLine}<div class="ai-mini-list">${rows}</div>`;
+      }
+
+      // 2. Savings tips / Insights / Advice
+      if (/(save|saving|tip|advice|cut|reduce|insight|summary|report|analy)/.test(q)) {
+        const topCat = s.byCat[0];
+        const dining = s.byCat.find(c => c.id === 'dining')?.total || 0;
+        const cafes = s.byCat.find(c => c.id === 'cafes')?.total || 0;
+        const eatOutTotal = roundOMR(dining + cafes);
+        const topShop = s.topMerchants[0];
+        const tips = [];
+        if (eatOutTotal > 0) tips.push(`• <b>Dining, Delivery & Cafés</b> cost <b>${fmtOMR(eatOutTotal)} OMR</b> (${((eatOutTotal/s.total)*100).toFixed(1)}% of total). Trimming 25% saves ~<b>${fmtOMR(eatOutTotal*0.25)} OMR/month</b>.`);
+        if (s.other > 0) tips.push(`• <b>Non-Food items</b> added <b>${fmtOMR(s.other)} OMR</b> (${s.otherPct.toFixed(1)}%), led by ${items.filter(x=>!isFoodCategory(x.category)).sort((a,b)=>b.amount-a.amount)[0]?.title || 'shopping'}.`);
+        if (topShop) tips.push(`• Your #1 shop is <b>${escapeHtml(topShop.name)}</b> with <b>${fmtOMR(topShop.total)} OMR</b> across ${topShop.count} trips.`);
+        return `
+          <div><strong>💡 Smart Savings Insights (${mName})</strong></div>
+          <div class="ai-stat-strip">
+            <div class="ai-stat"><small>Food Share</small><strong>${s.foodPct.toFixed(1)}% (${fmtOMR(s.food)})</strong></div>
+            <div class="ai-stat"><small>Top Category</small><strong>${topCat ? topCat.icon + ' ' + topCat.name : '-'}</strong></div>
+          </div>
+          <div style="margin-top:6px;display:flex;flex-direction:column;gap:5px;font-size:12.5px">${tips.join('<br>')}</div>
+        `;
+      }
+
+      // 3. Food vs Non-Food
+      if (/(food\s*vs|non.?food|only food|food total|how much.*food)/.test(q) && !q.includes('baba')) {
+        const foodCats = s.byCat.filter(c => c.isFood);
+        const rows = foodCats.map(c => `<div class="ai-mini-row"><span>${c.icon} ${c.name} (${c.count})</span><b>${fmtOMR(c.total)} OMR</b></div>`).join('');
+        return `
+          <div><strong>🍽️ Food vs Non-Food (${mName})</strong></div>
+          <div class="ai-stat-strip">
+            <div class="ai-stat"><small>Food Spend (${s.foodPct.toFixed(1)}%)</small><strong style="color:var(--accent)">${fmtOMR(s.food)} OMR</strong></div>
+            <div class="ai-stat"><small>Non-Food (${s.otherPct.toFixed(1)}%)</small><strong>${fmtOMR(s.other)} OMR</strong></div>
+          </div>
+          <div class="ai-mini-list">${rows}</div>
+        `;
+      }
+
+      // 4. Top N / Biggest / Highest / Lowest / Cheapest
+      if (/(top|biggest|highest|largest|most expensive|max)/.test(q)) {
+        const numMatch = q.match(/\b(\d+)\b/);
+        const n = Math.min(15, Math.max(1, numMatch ? parseInt(numMatch[1], 10) : 5));
+        const top = [...items].sort((a, b) => b.amount - a.amount).slice(0, n);
+        const sum = top.reduce((a, b) => roundOMR(a + b.amount), 0);
+        return `
+          <div><strong>📈 Top ${top.length} Biggest Expenses (${mName})</strong></div>
+          <div style="font-size:12.5px;color:var(--text-2);margin-top:2px">Combined total: <b>${fmtOMR(sum)} OMR</b> (${((sum/s.total)*100).toFixed(1)}% of month)</div>
+          <div class="ai-mini-list">${top.map((it, i) => `<div class="ai-mini-row"><span>${i+1}. ${CAT_MAP[it.category]?.icon || ''} ${escapeHtml(it.title)}</span><b>${fmtOMR(it.amount)} OMR</b></div>`).join('')}</div>
+        `;
+      }
+
+      if (/(lowest|cheapest|smallest|min)/.test(q)) {
+        const numMatch = q.match(/\b(\d+)\b/);
+        const n = Math.min(15, Math.max(1, numMatch ? parseInt(numMatch[1], 10) : 5));
+        const low = [...items].sort((a, b) => a.amount - b.amount).slice(0, n);
+        return `
+          <div><strong>📉 ${low.length} Smallest Expenses (${mName})</strong></div>
+          <div class="ai-mini-list">${low.map((it, i) => `<div class="ai-mini-row"><span>${i+1}. ${escapeHtml(it.title)}</span><b>${fmtOMR(it.amount)} OMR</b></div>`).join('')}</div>
+        `;
+      }
+
+      // 5. Threshold queries: over / above / under / below / between
+      const overMatch = q.match(/(?:over|above|more than|greater than|>)\s*(\d+(?:\.\d+)?)/);
+      const underMatch = q.match(/(?:under|below|less than|<)\s*(\d+(?:\.\d+)?)/);
+      if (overMatch || underMatch) {
+        const val = parseFloat((overMatch || underMatch)[1]);
+        const matched = items.filter(it => overMatch ? it.amount >= val : it.amount <= val).sort((a, b) => b.amount - a.amount);
+        const sum = matched.reduce((a, b) => roundOMR(a + b.amount), 0);
+        return `
+          <div><strong>💰 Expenses ${overMatch ? '≥' : '≤'} ${fmtOMR(val)} OMR</strong></div>
+          <div class="ai-stat-strip">
+            <div class="ai-stat"><small>Matching Items</small><strong>${matched.length}</strong></div>
+            <div class="ai-stat"><small>Combined Total</small><strong>${fmtOMR(sum)} OMR</strong></div>
+          </div>
+          <div class="ai-mini-list">${matched.map(it => `<div class="ai-mini-row"><span>${escapeHtml(it.title)}</span><b>${fmtOMR(it.amount)} OMR</b></div>`).join('') || '<div style="color:var(--text-2)">No items matched.</div>'}</div>
+        `;
+      }
+
+      // 6. Keyword / Multi-term / Category Search (e.g. "Karama", "Noor and Baba", "fish crab chicken", "coffee & snacks")
+      const stopWords = new Set(['how','much','did','i','spend','spent','on','at','in','for','the','a','an','of','total','show','me','all','my','this','month','and','or','with','omr','expenses','expense','list','what','is','are','was','to','from']);
+      const tokens = q.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 2 && !stopWords.has(w));
+
+      // Expand smart synonyms
+      const expanded = new Set(tokens);
+      if (expanded.has('coffee') || expanded.has('cafe') || expanded.has('cafes')) { expanded.add('coffe'); expanded.add('cafes'); }
+      if (expanded.has('snacks') || expanded.has('snack')) { expanded.add('pazhampori'); expanded.add('cafes'); }
+      if (expanded.has('meat') || expanded.has('seafood')) { expanded.add('fish'); expanded.add('crab'); expanded.add('chicken'); expanded.add('fresh'); }
+      if (expanded.has('grocery') || expanded.has('groceries')) { expanded.add('groceries'); }
+      if (expanded.has('dining') || expanded.has('delivery') || expanded.has('restaurant')) { expanded.add('dining'); }
+      if (expanded.has('shopping') || expanded.has('household')) { expanded.add('shopping'); }
+      if (expanded.has('bills') || expanded.has('bill') || expanded.has('utility')) { expanded.add('bills'); }
+
+      const tokenArr = [...expanded];
+      let matched = [];
+      if (tokenArr.length) {
+        matched = items.filter(it => {
+          const hay = (it.title + ' ' + it.category + ' ' + (CAT_MAP[it.category]?.name || '') + ' ' + (it.note || '')).toLowerCase();
+          return tokenArr.some(tk => hay.includes(tk));
+        });
+      }
+
+      if (matched.length) {
+        const sum = matched.reduce((a, b) => roundOMR(a + b.amount), 0);
+        const avg = sum / matched.length;
+        const pct = s.total > 0 ? ((sum / s.total) * 100).toFixed(1) : '0.0';
+        return `
+          <div><strong>🔎 Found ${matched.length} matching item${matched.length > 1 ? 's' : ''}</strong></div>
+          <div class="ai-stat-strip">
+            <div class="ai-stat"><small>Total Spent</small><strong style="color:var(--accent)">${fmtOMR(sum)} OMR</strong></div>
+            <div class="ai-stat"><small>Share / Avg</small><strong>${pct}% • ${fmtOMR(avg)}</strong></div>
+          </div>
+          <div class="ai-mini-list">
+            ${matched.sort((a,b)=>b.amount-a.amount).map(it => `<div class="ai-mini-row"><span>${CAT_MAP[it.category]?.icon || ''} ${escapeHtml(it.title)}</span><b>${fmtOMR(it.amount)} OMR</b></div>`).join('')}
+          </div>
+        `;
+      }
+
+      // Fallback general summary
+      return `
+        <div><strong>📊 ${mName} Quick Summary</strong></div>
+        <div style="margin-top:4px">I didn't find an exact item matching "<i>${escapeHtml(rawQ)}</i>", so here's your current month snapshot:</div>
+        <div class="ai-stat-strip">
+          <div class="ai-stat"><small>Grand Total</small><strong>${fmtOMR(s.total)} OMR</strong></div>
+          <div class="ai-stat"><small>Food Total</small><strong>${fmtOMR(s.food)} OMR</strong></div>
+        </div>
+        <div style="font-size:12px;color:var(--text-2);margin-top:4px">Tip: Try searching a shop name like <b>Karama</b>, <b>Noor</b>, <b>Baba</b>, <b>Fresh cut</b>, or <b>Top 5</b>.</div>
+      `;
+    }
+
+    function saveAiKey() {
+      state.geminiKey = document.getElementById('geminiKeyInput').value.trim();
+      saveState();
+      showToast(state.geminiKey ? 'Gemini Live AI enabled' : 'Using Instant Offline AI');
+      document.getElementById('aiSettingsCard').style.display = 'none';
+    }
+
+    function clearAiKey() {
+      state.geminiKey = '';
+      document.getElementById('geminiKeyInput').value = '';
+      saveState();
+      showToast('Switched to Offline AI mode');
+      document.getElementById('aiSettingsCard').style.display = 'none';
+    }
+
+    // =========================================================================
+    // 6. MONTHLY UPDATE: DIRECT TEXT PARSER + PDF IMPORTER + MONTH MANAGER
+    // =========================================================================
+    function setImportMode(mode) {
+      document.querySelectorAll('#importModeSegment button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+      document.getElementById('import-pane-text').style.display = mode === 'text' ? 'block' : 'none';
+      document.getElementById('import-pane-pdf').style.display = mode === 'pdf' ? 'block' : 'none';
+      document.getElementById('import-pane-months').style.display = mode === 'months' ? 'block' : 'none';
+      if (mode === 'months') {
+        document.getElementById('importPreviewCard').style.display = 'none';
+        renderAllMonthsList();
+      }
+    }
+
+    function setImportToPrevMonth() {
+      const prev = shiftMonth(state.activeMonth, -1);
+      document.getElementById('importMonthPicker').value = prev;
+      document.getElementById('importTargetBadge').textContent = 'Target: ' + monthLabel(prev, true);
+      showToast('Import target set to ' + monthLabel(prev));
+    }
+
+    /**
+     * Parses WhatsApp / Notes / PDF extracted text lines into expense items.
+     * Supports formats like:
+     *   "Grocery karama- 17.24"
+     *   "Pazhampori -.800"
+     *   "Baba food -4.500"
+     *   "Coffee shop 1.200 OMR"
+     *   "2026-11-12 Nesto 7.200"
+     * Automatically skips "Total - 112.934 OMR" summary lines.
+     */
+    function parseExpenseLines(rawText) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const results = [];
+
+      for (const line of lines) {
+        // Skip header or total summary lines
+        if (/^(grand\s*)?(total|sub\s*total|sum|balance|net|amount\s*due)\b/i.test(line)) continue;
+        if (/^[-=_*]{3,}$/.test(line)) continue;
+
+        // Match amount at end (requires space or separator before amount; supports .800, 0.800, 17.24, 5, optional OMR/RO)
+        const m = line.match(/^(.*?)(?:\s*[-–—:=|]\s*|\s+)(?:OMR|RO|R\.O\.?)?\s*(\d*\.\d+|\d+)\s*(?:OMR|RO|R\.O\.?)?\s*$/i);
+        if (!m) continue;
+
+        let title = m[1].replace(/[-–—:=|,]+$/g, '').replace(/^\d+[.)]\s*/, '').trim();
+        // Strip leading date if present in bank statement PDF
+        let detectedDate = '';
+        const datePrefix = title.match(/^(\d{4}-\d{2}-\d{2}|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\s+(.*)$/);
+        if (datePrefix) {
+          title = datePrefix[2].trim();
+          if (/^\d{4}-\d{2}-\d{2}$/.test(datePrefix[1])) detectedDate = datePrefix[1];
+        }
+
+        const amount = roundOMR(parseFloat(m[2]));
+        if (!title || !(amount > 0) || amount > 50000) continue;
+
+        results.push({
+          include: true,
+          title,
+          amount,
+          category: autoCategorize(title),
+          date: detectedDate
+        });
+      }
+      return results;
+    }
+
+    function parseBulkTextInput() {
+      const raw = document.getElementById('bulkTextInput').value;
+      const items = parseExpenseLines(raw);
+      if (!items.length) {
+        showToast('No expenses detected. Use "Item - 1.500" format');
+        return;
+      }
+      pendingImportItems = items;
+      renderImportPreview();
+      showToast(`Parsed ${items.length} expenses!`);
+    }
+
+    function clearImportPreview() {
+      pendingImportItems = [];
+      document.getElementById('importPreviewCard').style.display = 'none';
+    }
+
+    function renderImportPreview() {
+      const card = document.getElementById('importPreviewCard');
+      if (!pendingImportItems.length) { card.style.display = 'none'; return; }
+      card.style.display = 'block';
+
+      const included = pendingImportItems.filter(x => x.include);
+      const sum = included.reduce((a, b) => roundOMR(a + b.amount), 0);
+      document.getElementById('previewCountTitle').textContent = `Detected ${included.length} of ${pendingImportItems.length} Expenses`;
+      document.getElementById('previewTotalSum').textContent = fmtOMR(sum) + ' OMR';
+
+      const listEl = document.getElementById('importPreviewList');
+      listEl.innerHTML = pendingImportItems.map((it, idx) => `
+        <div class="preview-row">
+          <input type="checkbox" ${it.include ? 'checked' : ''} onchange="updatePending(${idx},'include',this.checked)" />
+          <input type="text" value="${escapeHtml(it.title)}" onchange="updatePending(${idx},'title',this.value)" />
+          <input type="number" step="0.001" value="${fmtOMR(it.amount)}" onchange="updatePending(${idx},'amount',parseFloat(this.value))" />
+          <div class="preview-cat-row">
+            <select onchange="updatePending(${idx},'category',this.value)">
+              ${CATEGORIES.map(c => `<option value="${c.id}" ${c.id === it.category ? 'selected' : ''}>${c.icon} ${c.name}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updatePending(idx, field, val) {
+      if (!pendingImportItems[idx]) return;
+      pendingImportItems[idx][field] = field === 'amount' ? roundOMR(val || 0) : val;
+      const included = pendingImportItems.filter(x => x.include);
+      const sum = included.reduce((a, b) => roundOMR(a + b.amount), 0);
+      document.getElementById('previewCountTitle').textContent = `Detected ${included.length} of ${pendingImportItems.length} Expenses`;
+      document.getElementById('previewTotalSum').textContent = fmtOMR(sum) + ' OMR';
+    }
+
+    function commitImport(mode) {
+      const targetYm = document.getElementById('importMonthPicker').value || state.activeMonth;
+      const chosen = pendingImportItems.filter(x => x.include && x.title.trim() && x.amount > 0);
+      if (!chosen.length) { showToast('No valid items selected'); return; }
+
+      const newRecords = chosen.map((it, i) => ({
+        id: 'imp_' + Date.now() + '_' + i,
+        title: it.title.trim(),
+        amount: roundOMR(it.amount),
+        category: it.category,
+        date: it.date || `${targetYm}-01`,
+        note: 'Imported'
+      }));
+
+      if (mode === 'replace') {
+        state.months[targetYm] = newRecords;
+      } else {
+        state.months[targetYm] = [...(state.months[targetYm] || []), ...newRecords];
+      }
+
+      state.activeMonth = targetYm;
+      saveState();
+      clearImportPreview();
+      document.getElementById('bulkTextInput').value = '';
+      renderAll();
+      showToast(`${mode === 'replace' ? 'Replaced' : 'Added'} ${newRecords.length} items to ${monthLabel(targetYm, true)}`);
+      goTab('home');
+    }
+
+    // PDF Import Handler (PDF.js online + pure-JS fallback offline)
+    document.getElementById('pdfFileInput').addEventListener('change', async function(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const statusBox = document.getElementById('pdfStatusBox');
+      statusBox.style.display = 'block';
+      statusBox.textContent = `⏳ Reading "${file.name}"...`;
+
+      try {
+        let extractedText = '';
+        if (file.name.toLowerCase().endsWith('.txt') || file.name.toLowerCase().endsWith('.csv')) {
+          extractedText = await file.text();
+        } else {
+          const buf = await file.arrayBuffer();
+          extractedText = await extractTextFromPdf(buf);
+        }
+
+        document.getElementById('pdfRawTextarea').value = extractedText;
+        document.getElementById('pdfRawDetails').style.display = 'block';
+
+        const parsed = parseExpenseLines(extractedText);
+        if (parsed.length) {
+          pendingImportItems = parsed;
+          renderImportPreview();
+          statusBox.innerHTML = `✅ Extracted <b>${parsed.length} expenses</b> from <b>${escapeHtml(file.name)}</b>. Review below and tap <b>Add to Month</b>.`;
+        } else {
+          statusBox.innerHTML = `⚠️ Text was extracted from <b>${escapeHtml(file.name)}</b>, but no "Item - Amount" lines matched automatically. Open <b>View extracted raw PDF text</b> below to adjust and re-parse.`;
+          document.getElementById('pdfRawDetails').open = true;
+        }
+      } catch (err) {
+        statusBox.innerHTML = `❌ Could not read PDF automatically (${escapeHtml(err.message)}). If it's a scanned image PDF, copy the text and paste it in the <b>Direct Text</b> tab.`;
+      }
+      e.target.value = '';
+    });
+
+    async function extractTextFromPdf(arrayBuffer) {
+      // Method 1: Use PDF.js if loaded
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let full = [];
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          // Reconstruct lines by Y coordinate
+          const rows = new Map();
+          for (const item of content.items) {
+            const y = Math.round(item.transform[5] / 4) * 4;
+            if (!rows.has(y)) rows.set(y, []);
+            rows.get(y).push(item.str);
+          }
+          const sortedY = [...rows.keys()].sort((a, b) => b - a);
+          sortedY.forEach(y => full.push(rows.get(y).join(' ').replace(/\s+/g, ' ').trim()));
+        }
+        return full.filter(Boolean).join('\n');
+      }
+
+      // Method 2: Pure JS offline fallback for uncompressed text PDFs
+      const raw = new TextDecoder('latin1').decode(new Uint8Array(arrayBuffer));
+      const matches = [...raw.matchAll(/\(([^()]{2,120})\)\s*Tj/g)].map(m => m[1].replace(/\\([()\\])/g, '$1'));
+      if (matches.length) return matches.join('\n');
+      throw new Error('Offline compressed PDF — connect to internet once for PDF.js or paste text directly');
+    }
+
+    function reparseFromPdfRaw() {
+      const txt = document.getElementById('pdfRawTextarea').value;
+      const items = parseExpenseLines(txt);
+      if (!items.length) { showToast('Still no lines matched "Item - 1.500"'); return; }
+      pendingImportItems = items;
+      renderImportPreview();
+      showToast(`Detected ${items.length} expenses!`);
+    }
+
+    // All Months / Previous Months Manager
+    function renderAllMonthsList() {
+      const container = document.getElementById('allMonthsList');
+      const keys = Object.keys(state.months).sort().reverse();
+      if (!keys.includes(state.activeMonth)) keys.unshift(state.activeMonth);
+
+      container.innerHTML = keys.map(ym => {
+        const st = computeStats(state.months[ym] || []);
+        const isCurr = ym === state.activeMonth;
+        return `
+          <div class="month-card ${isCurr ? 'current' : ''}">
+            <div style="cursor:pointer;flex:1" onclick="switchMonth('${ym}');goTab('home')">
+              <div style="font-weight:700;font-size:14px">${monthLabel(ym)} ${isCurr ? '• Active' : ''}</div>
+              <div style="font-size:12px;color:var(--text-2)">${st.count} items • Food: ${fmtOMR(st.food)} OMR</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-weight:800;font-size:14.5px;font-variant-numeric:tabular-nums">${fmtOMR(st.total)} OMR</div>
+              <button style="border:none;background:none;color:var(--accent);font-size:11.5px;font-weight:700;cursor:pointer;padding:2px 0" onclick="quickImportForMonth('${ym}')">+ Update</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function quickImportForMonth(ym) {
+      document.getElementById('importMonthPicker').value = ym;
+      document.getElementById('importTargetBadge').textContent = 'Target: ' + monthLabel(ym, true);
+      setImportMode('text');
+      showToast('Ready to import for ' + monthLabel(ym));
+    }
+
+    function addNewEmptyMonth() {
+      const ym = document.getElementById('importMonthPicker').value || shiftMonth(state.activeMonth, -1);
+      if (!state.months[ym]) state.months[ym] = [];
+      state.activeMonth = ym;
+      saveState();
+      renderAll();
+      setImportMode('text');
+      showToast('Opened ' + monthLabel(ym) + ' — paste text or upload PDF');
+    }
+
+    function loadSamplePrevMonth() {
+      const prevYm = '2026-11';
+      if ((state.months[prevYm] || []).length > 0 && !confirm('Replace existing November 2026 data with sample data?')) return;
+      state.months[prevYm] = [
+        { id: 'nov_1', title: 'Karama groceries', amount: 22.400, category: 'groceries', date: '2026-11-03', note: 'Sample' },
+        { id: 'nov_2', title: 'Nesto', amount: 14.850, category: 'groceries', date: '2026-11-08', note: 'Sample' },
+        { id: 'nov_3', title: 'Fresh cut fish & chicken', amount: 9.600, category: 'meat', date: '2026-11-11', note: 'Sample' },
+        { id: 'nov_4', title: 'Baba food', amount: 11.200, category: 'dining', date: '2026-11-14', note: 'Sample' },
+        { id: 'nov_5', title: 'Talabat', amount: 8.750, category: 'dining', date: '2026-11-17', note: 'Sample' },
+        { id: 'nov_6', title: 'Coffee shop & snacks', amount: 6.400, category: 'cafes', date: '2026-11-20', note: 'Sample' },
+        { id: 'nov_7', title: 'Noor supermarket', amount: 12.150, category: 'groceries', date: '2026-11-23', note: 'Sample' },
+        { id: 'nov_8', title: 'Khedmah bill', amount: 5.500, category: 'bills', date: '2026-11-25', note: 'Sample' },
+        { id: 'nov_9', title: 'Household items', amount: 8.900, category: 'shopping', date: '2026-11-28', note: 'Sample' }
+      ];
+      saveState();
+      renderAll();
+      showToast('Loaded sample Nov 2026 (99.750 OMR) for comparison!');
+    }
+
+    // =========================================================================
+    // 7. INSIGHTS, CHARTS & EXPORT/BACKUP
+    // =========================================================================
+    function renderInsights() {
+      document.getElementById('budgetTotalInput').value = fmtOMR(state.budgets.total);
+      document.getElementById('budgetFoodInput').value = fmtOMR(state.budgets.food);
+      const fbInput = document.getElementById('firebaseUrlInput');
+      if (fbInput && document.activeElement !== fbInput) {
+        fbInput.value = state.firebaseUrl || '';
+      }
+      if (!state.firebaseUrl) updateSyncStatusUI('Not Connected', false);
+
+      const chart = document.getElementById('momChartBox');
+      const keys = Object.keys(state.months).filter(k => (state.months[k] || []).length > 0).sort().slice(-6);
+      if (!keys.length) {
+        chart.innerHTML = `<div style="color:var(--text-2);font-size:13px;align-self:center">No monthly data yet</div>`;
+        return;
+      }
+      const statsArr = keys.map(ym => ({ ym, ...computeStats(state.months[ym]) }));
+      const maxVal = Math.max(...statsArr.map(x => x.total), 1);
+
+      chart.innerHTML = statsArr.map(x => {
+        const hTotal = Math.max(8, (x.total / maxVal) * 96);
+        const hFood = Math.max(4, (x.food / maxVal) * 96);
+        const activeStyle = x.ym === state.activeMonth ? 'color:var(--accent);font-weight:800' : '';
+        return `
+          <div class="mom-col" onclick="switchMonth('${x.ym}');goTab('home')">
+            <div class="mom-val">${x.total.toFixed(1)}</div>
+            <div class="mom-bars">
+              <div class="mom-bar total" style="height:${hTotal}px" title="Total: ${fmtOMR(x.total)} OMR"></div>
+              <div class="mom-bar food" style="height:${hFood}px" title="Food: ${fmtOMR(x.food)} OMR"></div>
+            </div>
+            <div class="mom-lbl" style="${activeStyle}">${monthLabel(x.ym, true).split(' ')[0]}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveBudgets() {
+      const t = parseFloat(document.getElementById('budgetTotalInput').value);
+      const f = parseFloat(document.getElementById('budgetFoodInput').value);
+      if (!(t > 0)) { showToast('Enter a valid total budget'); return; }
+      state.budgets = { total: roundOMR(t), food: roundOMR(f > 0 ? f : t * 0.75) };
+      saveState();
+      renderAll();
+      showToast('Monthly budgets saved!');
+    }
+
+    function copyTextSummary() {
+      const items = getMonthItems();
+      const s = computeStats(items);
+      const lines = [
+        `${monthLabel(state.activeMonth)} Expenses`,
+        '-------------------------',
+        ...items.map(it => `${it.title} - ${fmtOMR(it.amount)}`),
+        '-------------------------',
+        `Food Total - ${fmtOMR(s.food)} OMR (${s.foodPct.toFixed(1)}%)`,
+        `Non-Food - ${fmtOMR(s.other)} OMR`,
+        `Total - ${fmtOMR(s.total)} OMR`
+      ].join('\n');
+
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(lines).then(() => showToast('Copied formatted summary!')).catch(() => fallbackCopy(lines));
+      } else {
+        fallbackCopy(lines);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      showToast('Copied formatted summary!');
+    }
+
+    function exportCsv() {
+      const items = getMonthItems();
+      const rows = [['Title', 'Amount (OMR)', 'Category', 'Food/Other', 'Date', 'Note']];
+      items.forEach(it => {
+        const c = CAT_MAP[it.category] || CAT_MAP.misc;
+        rows.push([`"${it.title.replace(/"/g, '""')}"`, fmtOMR(it.amount), c.name, c.isFood ? 'Food' : 'Non-Food', it.date || '', `"${(it.note || '').replace(/"/g, '""')}"`]);
+      });
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `expense-tracker-${state.activeMonth}.csv`);
+      showToast('CSV exported!');
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `expense-tracker-backup-${state.activeMonth}.json`);
+      showToast('Backup JSON saved!');
+    }
+
+    function restoreJsonBackup(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.months) throw new Error('Invalid backup');
+          const keepFb = state.firebaseUrl || parsed.firebaseUrl || '';
+          state = { ...parsed, firebaseUrl: keepFb, updatedAt: Date.now() };
+          saveState(false);
+          if (state.firebaseUrl) await syncPushToCloud(false);
+          renderAll();
+          showToast('Uploaded & reloading...');
+          setTimeout(() => window.location.reload(), 500);
+        } catch (err) {
+          showToast('Invalid backup file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // =========================================================================
+    // 8. MONTH SWITCHER & EVENT WIRING
+    // =========================================================================
+    function switchMonth(ym) {
+      state.activeMonth = ym;
+      saveState(false);
+      renderAll();
+    }
+
+    function openMonthSheet() {
+      const list = document.getElementById('monthSheetList');
+      const keys = [...new Set([state.activeMonth, shiftMonth(state.activeMonth, -1), ...Object.keys(state.months)])].sort().reverse();
+      list.innerHTML = keys.map(ym => {
+        const st = computeStats(state.months[ym] || []);
+        return `
+          <div class="month-card ${ym === state.activeMonth ? 'current' : ''}" style="cursor:pointer" onclick="switchMonth('${ym}');closeMonthSheet()">
+            <div>
+              <div style="font-weight:700;font-size:14px">${monthLabel(ym)}</div>
+              <div style="font-size:12px;color:var(--text-2)">${st.count} items • Food ${fmtOMR(st.food)} OMR</div>
+            </div>
+            <div style="font-weight:800;font-variant-numeric:tabular-nums">${fmtOMR(st.total)} OMR</div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('jumpMonthInput').value = state.activeMonth;
+      document.getElementById('monthSheet').classList.add('open');
+    }
+
+    function closeMonthSheet() {
+      document.getElementById('monthSheet').classList.remove('open');
+    }
+
+    function jumpToSelectedMonth() {
+      const val = document.getElementById('jumpMonthInput').value;
+      if (val) { switchMonth(val); closeMonthSheet(); }
+    }
+
+    // Wire listeners
+    document.getElementById('prevMonthBtn').onclick = () => switchMonth(shiftMonth(state.activeMonth, -1));
+    document.getElementById('nextMonthBtn').onclick = () => switchMonth(shiftMonth(state.activeMonth, 1));
+    document.getElementById('monthPickerBtn').onclick = openMonthSheet;
+    document.getElementById('themeToggleBtn').onclick = () => { state.darkMode = !state.darkMode; saveState(false); renderAll(); };
+    document.getElementById('reloadSyncBtn').onclick = handleHeaderReload;
+    document.getElementById('budgetClickArea').onclick = () => goTab('insights');
+
+    document.getElementById('expenseSearchInput').addEventListener('input', e => {
+      searchQuery = e.target.value;
+      document.getElementById('expenseSearchClear').style.display = searchQuery ? 'block' : 'none';
+      renderExpensesScreen();
+    });
+    document.getElementById('expenseSearchClear').onclick = () => {
+      searchQuery = '';
+      document.getElementById('expenseSearchInput').value = '';
+      document.getElementById('expenseSearchClear').style.display = 'none';
+      renderExpensesScreen();
+    };
+    document.getElementById('expenseSortSelect').addEventListener('change', e => {
+      sortMode = e.target.value;
+      renderExpensesScreen();
+    });
+    document.querySelectorAll('#foodTypeSegment button').forEach(btn => {
+      btn.onclick = () => {
+        filterFoodType = btn.dataset.food;
+        document.querySelectorAll('#foodTypeSegment button').forEach(b => b.classList.toggle('active', b === btn));
+        renderExpensesScreen();
+      };
+    });
+
+    document.querySelectorAll('#importModeSegment button').forEach(btn => {
+      btn.onclick = () => setImportMode(btn.dataset.mode);
+    });
+    document.getElementById('importMonthPicker').addEventListener('change', e => {
+      if (e.target.value) document.getElementById('importTargetBadge').textContent = 'Target: ' + monthLabel(e.target.value, true);
+    });
+
+    document.getElementById('aiSendBtn').onclick = handleAiSearch;
+    document.getElementById('aiQueryInput').addEventListener('keydown', e => { if (e.key === 'Enter') handleAiSearch(); });
+    document.getElementById('aiSettingsToggle').onclick = () => {
+      const card = document.getElementById('aiSettingsCard');
+      card.style.display = card.style.display === 'none' ? 'block' : 'none';
+      document.getElementById('geminiKeyInput').value = state.geminiKey || '';
+    };
+
+    // Close sheets when tapping backdrop
+    document.getElementById('expenseSheet').addEventListener('click', e => { if (e.target === e.currentTarget) closeExpenseModal(); });
+    document.getElementById('monthSheet').addEventListener('click', e => { if (e.target === e.currentTarget) closeMonthSheet(); });
+
+    // Boot
+    // Static icon.png used for iOS Home Screen
+    renderAll();
+    initAiGreeting();
+    if (state.firebaseUrl) {
+      syncPullFromCloud(false, false);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.firebaseUrl) {
+        syncPullFromCloud(false, false);
+      }
+    });
+  </script>
+</body>
+</html>
